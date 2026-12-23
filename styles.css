@@ -80,18 +80,18 @@
   --pl-notch: var(--pl-point);
   --pl-fill: var(--powerline-inner-bg);
   --pl-hover: var(--powerline-inner-bg-hl);
-  --pl-edge: color-mix(in srgb, var(--pl-fill) 70%, var(--text-normal));
+  --pl-edge: color-mix(in srgb, var(--pl-fixed-bg, var(--pl-fill)) 70%, var(--text-normal));
 
   position: relative !important;
   isolation: isolate;
   box-sizing: border-box;
   flex: none;
-  order: 1 !important;
+  order: var(--pl-order, 1) !important;
   align-items: center;
   margin: 0 0 0 calc(-1 * var(--pl-point)) !important;
   padding-inline: calc(var(--pl-point) + 6px) !important;
   border-radius: 0 !important;
-  color: var(--powerline-fg);
+  color: var(--pl-fixed-fg, var(--powerline-fg));
   white-space: nowrap;
   background-color: var(--pl-edge) !important;
   clip-path: polygon(
@@ -108,21 +108,21 @@
   inset: 0 0 0 var(--powerline-outline);
   z-index: -1;
   pointer-events: none;
-  background-color: var(--pl-fill);
+  background-color: var(--pl-fixed-bg, var(--pl-fill));
   clip-path: inherit;
 }
 
-.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="mode"], [data-powerline-part="end"]) {
+.status-bar.powerline-bar > .status-bar-item[data-powerline-accent="end"] {
   --pl-fill: var(--powerline-accent);
   --pl-hover: color-mix(in srgb, var(--powerline-accent) 82%, var(--text-normal));
   --pl-notch: 0px;
-  color: var(--powerline-accent-fg) !important;
+  color: var(--pl-fixed-fg, var(--powerline-accent-fg)) !important;
 }
 
-.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="chord"], [data-powerline-part="dim"]) {
+.status-bar.powerline-bar > .status-bar-item[data-powerline-accent="dim"] {
   --pl-fill: var(--powerline-accent-dim);
   --pl-hover: color-mix(in srgb, var(--powerline-accent-dim) 78%, var(--text-normal));
-  color: var(--powerline-accent-fg) !important;
+  color: var(--pl-fixed-fg, var(--powerline-accent-fg)) !important;
 }
 
 @media (hover: hover) {
@@ -132,43 +132,85 @@
   }
 }
 
-/* Left run. Negative orders put these items before the spacer regardless of
-   which plugin created them first. */
-.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="mode"], [data-powerline-part="chord"]) {
+/* CSS order keeps provider-owned elements in their original DOM positions. */
+.status-bar.powerline-bar > .status-bar-item[data-powerline-side="left"] {
   --pl-point: var(--powerline-arrow);
-  padding-block: 0;
-  font-family: var(--font-monospace), 'Cascadia Mono', Consolas, monospace;
-  font-weight: 700;
-  line-height: 1;
-  transition: none;
   clip-path: polygon(
     0 0, calc(100% - var(--pl-point)) 0, 100% 50%,
     calc(100% - var(--pl-point)) 100%, 0 100%, var(--pl-notch) 50%
   );
 }
 
-.status-bar.powerline-bar > :is([data-powerline-part="mode"], [data-powerline-part="chord"])::before {
+.status-bar.powerline-bar > [data-powerline-side="left"]::before {
   inset: 0 var(--powerline-outline) 0 0;
 }
 
-.status-bar.powerline-bar > .status-bar-item[data-powerline-part="mode"] {
-  order: -2 !important;
+.status-bar.powerline-bar > [data-powerline-side="left"][data-powerline-accent="end"] {
   margin-left: 0 !important;
   padding-left: 13px !important;
+}
+
+.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="mode"], [data-powerline-part="chord"]) {
+  padding-block: 0;
+  font-family: var(--font-monospace), 'Cascadia Mono', Consolas, monospace;
+  font-weight: 700;
+  line-height: 1;
+  transition: none;
+}
+
+.status-bar.powerline-bar > .status-bar-item[data-powerline-part="mode"] {
   font-size: var(--powerline-mode-font-size) !important;
   letter-spacing: 0.06em;
 }
 
 .status-bar.powerline-bar > .status-bar-item[data-powerline-part="chord"] {
-  order: -1 !important;
   font-size: var(--powerline-chord-font-size) !important;
 }
 
-.status-bar.powerline-keep-chord > [data-powerline-part="chord"]:empty {
-  display: inline-flex !important;
-}
-
 .status-bar.powerline-bar > .status-bar-item[hidden],
+.status-bar.powerline-bar > .status-bar-item[data-powerline-obscured],
+.status-bar.powerline-bar > .status-bar-item[data-powerline-hidden],
 .status-bar.powerline-bar > [data-powerline-part="unused"] {
   display: none !important;
+}
+
+.powerline-items input[type="search"] {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.powerline-columns,
+.powerline-item:not([hidden]) {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 8px;
+  align-items: center;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  overflow-wrap: anywhere;
+  font-size: var(--font-ui-small);
+}
+
+.powerline-columns {
+  font-weight: var(--font-semibold);
+}
+
+.powerline-item summary {
+  cursor: pointer;
+}
+
+.powerline-item > span {
+  color: var(--text-muted);
+}
+
+.powerline-item > button,
+.powerline-controls {
+  grid-column: 2 / -1;
+  justify-self: start;
+}
+
+.powerline-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }

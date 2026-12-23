@@ -34,16 +34,16 @@
   <output id="report">Testing Powerline…</output>
   <div class="status-bar">
     <div class="status-bar-item plugin-obsidian-vimrc-support" id="chord" style="margin-right:auto"></div>
-    <div class="status-bar-item mod-clickable" id="meta">Meta</div>
-    <div class="status-bar-item">0 backlinks</div>
-    <div class="status-bar-item">5 properties</div>
-    <div class="status-bar-item mod-clickable">✎</div>
-    <div class="status-bar-item">580 Words · 3,270 Characters</div>
+    <div class="status-bar-item mod-clickable plugin-various-complements" id="meta" title="Provider tooltip"><span>Meta</span></div>
+    <div class="status-bar-item plugin-backlink" id="links">0 backlinks</div>
+    <div class="status-bar-item plugin-properties">5 properties</div>
+    <div class="status-bar-item plugin-editor-status mod-clickable">✎</div>
+    <div class="status-bar-item plugin-word-count"><span class="status-bar-item-segment">580 Words</span> · 3,270 Characters</div>
     <div class="status-bar-item">💬 0</div>
     <div class="status-bar-item" id="lock">🔒</div>
-    <div class="status-bar-item" id="sync">✓</div>
-    <div class="status-bar-item" style="display:none">0 properties</div>
-    <div class="status-bar-item mod-clickable" id="branch">main</div>
+    <div class="status-bar-item plugin-obsidian-git obsidian-git-statusbar-message" id="sync"><span class="obsidian-git-statusbar-icon">✓</span></div>
+    <div class="status-bar-item plugin-obsidian-git git-changes-status-bar" id="diff" style="display:none">+3</div>
+    <div class="status-bar-item plugin-obsidian-git mod-clickable" id="branch">main</div>
     <div class="status-bar-item"></div>
     <div class="status-bar-item hidden-by-theme">Hidden</div>
     <div class="status-bar-item plugin-obsidian-vimrc-support vimrc-support-vim-mode" id="mode" data-vim-mode="normal">NORMAL</div>
@@ -57,10 +57,29 @@
 
   // Minimal CommonJS host. Plugin-owned nodes and listeners have the same lifetime.
   class TestPlugin {
+    listeners = new Map();
     app = {
+      plugins: { plugins: {}, manifests: {} },
       vault: { on() {} },
-      workspace: { onLayoutReady: fn => fn(), on() {}, getActiveViewOfType: () => null },
+      workspace: {
+        onLayoutReady: fn => fn(),
+        on: (event, fn) => this.listeners.set(event, fn),
+        trigger: event => this.listeners.get(event)?.(),
+        getActiveViewOfType: () => null,
+      },
     };
+    constructor(saved) {
+      this.saved = saved;
+      this.provider("obsidian-vimrc-support", "Vimrc Support");
+      this.provider("obsidian-git", "Git");
+      this.provider("various-complements", "Various Complements");
+      this.provider("better-word-count", "Better Word Count");
+    }
+    provider(id, name) {
+      const { plugins, manifests } = this.app.plugins;
+      const manifest = manifests[id] = { id, name };
+      return plugins[id] = { manifest, app: this.app, register() {} };
+    }
     cleanup = [];
     register(fn) { this.cleanup.push(fn); }
     registerEvent() {}
@@ -68,9 +87,18 @@
       el.addEventListener(type, fn, opts);
       this.register(() => el.removeEventListener(type, fn, opts));
     }
-    async loadData() { return null; }
-    async saveData(data) { this.saved = { ...data }; }
-    addSettingTab() {}
+    writes = 0;
+    async loadData() { return structuredClone(this.saved); }
+    async saveData(data) {
+      this.writes++;
+      this.saved = JSON.parse(JSON.stringify(data));
+    }
+    addSettingTab(tab) {
+      this.tab = tab;
+      tab.containerEl.hidden = true;
+      document.body.append(tab.containerEl);
+      this.register(() => tab.containerEl.remove());
+    }
     addStatusBarItem() {
       const el = document.createElement("div");
       el.className = "status-bar-item plugin-powerline";
@@ -83,15 +111,42 @@
       this.cleanup.reverse().forEach(fn => fn());
     }
   }
+  class TestTab {
+    containerEl = document.createElement("div");
+    constructor() { this.containerEl.empty = () => this.containerEl.replaceChildren(); }
+  }
+  class TestSetting {
+    constructor(container) { this.container = container; }
+    setName(name) { this.container.append(name); return this; }
+    setDesc() { return this; }
+    setHeading() { return this; }
+    addToggle(fn) { return this.control("checkbox", fn); }
+    addSlider(fn) { return this.control("range", fn); }
+    addButton(fn) { return this.control("button", fn); }
+    control(type, fn) {
+      const el = document.createElement(type === "button" ? "button" : "input");
+      el.type = type;
+      this.container.append(el);
+      fn({
+        setButtonText(label) { el.textContent = label; return this; },
+        onClick(cb) { el.onclick = cb; return this; },
+        setLimits() { return this; },
+        setDynamicTooltip() { return this; },
+        setValue() { return this; },
+        onChange() { return this; },
+      });
+      return this;
+    }
+  }
   const module = { exports: {} };
-  const require = () => ({ Plugin: TestPlugin, MarkdownView: class {}, PluginSettingTab: class {}, Setting: class {} });
+  const require = () => ({ Plugin: TestPlugin, MarkdownView: class {}, PluginSettingTab: TestTab, Setting: TestSetting });
 </script>
 <script src="../main.js"></script>
 <script>
   const report = document.getElementById("report");
-  const [mode, chord, meta, lock, sync, branch] =
-    ["mode", "chord", "meta", "lock", "sync", "branch"].map(id => document.getElementById(id));
-  const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+  const [mode, chord, meta, lock, sync, branch, links, diff] =
+    ["mode", "chord", "meta", "lock", "sync", "branch", "links", "diff"].map(id => document.getElementById(id));
+  const wait = () => new Promise(resolve => setTimeout(resolve, 30));
   const fill = el => getComputedStyle(el, "::before").backgroundColor;
   const visible = () => Array.from(bar.children).filter(el => el.offsetWidth);
   const check = (ok, message) => { if (!ok) throw new Error(message); };
@@ -114,6 +169,298 @@
     check(Math.abs(end.getBoundingClientRect().right - bounds.right) < tolerance, "Right edge inset");
   }
 
+  const modeId = "powerline:mode";
+  const chordId = "powerline:chord";
+  const branchId = "powerline:branch";
+  const roles = [modeId, chordId, branchId];
+  const metaId = "plugin:various-complements:default";
+  function expectItem(plugin, key) {
+    const matches = plugin.bar.items.filter(item =>
+      typeof key === "string" ? item.id === key : item.element === key);
+    check(matches.length === 1, "Expected one entry for " + (key.id || key));
+    return matches[0];
+  }
+  const rows = plugin => Array.from(plugin.tab.containerEl.querySelectorAll(".powerline-item"))
+    .filter(el => !el.hidden && el.style.display !== "none");
+  const checkbox = row => row.querySelector('input[type="checkbox"]');
+  function checkRoles(plugin) {
+    for (const id of roles) {
+      const item = expectItem(plugin, id);
+      const row = rows(plugin).find(row => row.textContent.includes(item.name));
+      check(item.persistent && item.kind === id.split(":")[1] && row, "Missing role " + id);
+      check(!/duplicate|delete|forget/i.test(row.textContent), "Destructive role action");
+    }
+  }
+
+  async function checkCatalogue(plugin) {
+    plugin.tab.display();
+    const tab = plugin.tab.containerEl;
+    check(tab.querySelectorAll('input[type="range"]').length === 2 &&
+      tab.textContent.includes("Keep empty chord visible"), "Lost original controls");
+    checkRoles(plugin);
+    check(plugin.bar.items.length === 14 && rows(plugin).length === 14, "Wrong catalogue size");
+    check(plugin.bar.items.filter(item => item.element?.offsetWidth).every((item, i, items) =>
+      !i || item.element.offsetLeft > items[i - 1].element.offsetLeft), "Catalogue out of visual order");
+    for (const id of ["core:properties", "core:editor-status", "core:word-count", "core:backlinks"]) {
+      check(expectItem(plugin, id).provider === "Obsidian", "Wrong provider for " + id);
+    }
+    check(expectItem(plugin, meta).id === metaId && !expectItem(plugin, lock).persistent,
+      "Misidentified known or unclassified item");
+    check(expectItem(plugin, sync).id === "plugin:obsidian-git:status" &&
+      expectItem(plugin, diff).id === "plugin:obsidian-git:diff" && expectItem(plugin, branch).id === branchId,
+      "Git slots not independent");
+    check(expectItem(plugin, diff).state === "Hidden by source or theme", "Misreported source visibility");
+    check(expectItem(plugin, chord).state === "Currently empty", "Missing empty chord state");
+    const search = tab.querySelector(".powerline-items input[type=search]");
+    search.value = "bAcKlInKs";
+    search.dispatchEvent(new Event("input"));
+    check(rows(plugin).length === 1 && checkbox(rows(plugin)[0]).checked && !plugin.writes,
+      "Searching changed settings or returned unexpected entries");
+    checkbox(rows(plugin)[0]).click();
+    links.textContent = "38 反向链接";
+    branch.textContent = "dev-unique-label";
+    await wait();
+    check(expectItem(plugin, links).id === "core:backlinks" && !links.offsetWidth &&
+      expectItem(plugin, links).state === "Hidden by you" && expectItem(plugin, branch).id === branchId,
+      "Count or branch text changed identity");
+    await plugin.setVisible(expectItem(plugin, links), true);
+    links.textContent = "0 backlinks";
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    plugin.tab.hide?.();
+    await plugin.setVisible(expectItem(plugin, chord), false);
+    check(!chord.offsetWidth, "Keep empty chord overrode Hide");
+    await plugin.setVisible(expectItem(plugin, chord), true);
+    chord.classList.add("hidden-by-theme");
+    await wait();
+    check(!chord.offsetWidth && expectItem(plugin, chord).state === "Hidden by source or theme",
+      "Blank cap overrode the provider's visibility");
+    chord.classList.remove("hidden-by-theme");
+    const wrapper = document.createElement("div");
+    wrapper.className = "status-bar-item";
+    wrapper.innerHTML = '<span></span><span hidden>42</span>';
+    bar.append(wrapper);
+    await wait();
+    check(!wrapper.offsetWidth && chord.offsetWidth, "Empty wrapper reserved a blank cap");
+    wrapper.firstChild.innerHTML = '<svg width="12" height="12"><circle r="5" cx="6" cy="6"/></svg>';
+    await wait();
+    check(wrapper.offsetWidth && !expectItem(plugin, wrapper).persistent, "Lost anonymous icon-only item");
+    wrapper.remove();
+    await plugin.setVisible(expectItem(plugin, mode), false);
+    setMode("insert");
+    diff.style.display = "";
+    await wait();
+    check(!mode.offsetWidth && fill(branch) === palette.insert, "Hidden mode lost accent");
+    check(diff.offsetWidth && expectItem(plugin, diff).state === "Visible", "Checked item stayed hidden");
+    diff.style.display = "none";
+    setMode("normal");
+    await plugin.setVisible(expectItem(plugin, mode), true);
+  }
+
+  async function checkRegistration(plugin) {
+    const one = plugin.provider("Example", "Example");
+    const two = plugin.provider("other", "Other");
+    const make = (label, id = "example") => {
+      const el = document.createElement("div");
+      el.className = "status-bar-item plugin-" + id;
+      el.textContent = label;
+      bar.append(el);
+      return el;
+    };
+    const a = make("A");
+    await wait();
+    check(!expectItem(plugin, a).persistent, "Guessed default for an unknown plugin");
+    const b = make("B");
+    let clicks = 0;
+    b.onclick = () => clicks++;
+    await wait();
+    await plugin.setVisible(expectItem(plugin, a), false);
+    b.click();
+    check(!a.offsetWidth && b.offsetWidth && clicks === 1, "Ambiguous siblings shared a preference");
+    a.remove();
+    b.remove();
+    const nextB = make("B");
+    const nextA = make("A");
+    const other = make("C", "other");
+    await wait();
+    check(nextA.offsetWidth && nextB.offsetWidth, "Reordered siblings inherited temporary visibility");
+
+    const register = (provider, element, slot, name) =>
+      plugin.api.v1.registerStatusItem(provider, { element, slot, name });
+    const stale = register(one, nextA, "tasks", "Tasks");
+    const release = register(one, nextA, "tasks", "Renamed tasks");
+    const clearB = register(one, nextB, "branch", "Branch");
+    const clearOther = register(two, other, "tasks", "Tasks");
+    stale();
+    const tasks = "plugin:Example:tasks";
+    check(expectItem(plugin, tasks).name === "Renamed tasks" &&
+      expectItem(plugin, nextB).id === "plugin:Example:branch" &&
+      expectItem(plugin, other).id === "plugin:other:tasks", "Registration crossed slot or provider boundaries");
+    const unbound = make("Unbound");
+    for (const [el, slot, owner = one] of [[nextA, "other"], [other, "foreign"], [meta.firstChild, "nested"],
+      [branch, "branch", plugin.app.plugins.plugins["obsidian-git"]], [unbound, "powerline:mode"],
+      [unbound, "Bad"], [unbound, "a b"], [unbound, "a--b"], [unbound, ""]]) {
+      let rejected = false;
+      try { register(owner, el, slot, "Bad"); } catch { rejected = true; }
+      check(rejected, "Invalid registration accepted: " + slot);
+    }
+    unbound.remove();
+    await plugin.move(expectItem(plugin, lock), "left", 0);
+    await plugin.move(expectItem(plugin, tasks), "left", 2);
+    check(plugin.saved.order.left[1] === tasks, "Session-only item changed saved position");
+    await plugin.setColour(expectItem(plugin, tasks), { rule: "fixed", swatchId: "visual" });
+    check(fill(nextA) === palette.visual, "Fixed colour was not applied");
+    await plugin.setVisible(expectItem(plugin, tasks), false);
+    check(!nextA.offsetWidth && nextB.offsetWidth && other.offsetWidth, "Registered preferences leaked");
+    const duplicate = make("Duplicate");
+    duplicate.hidden = true;
+    const removeDuplicate = register(one, duplicate, "tasks", "Duplicate");
+    await wait();
+    const temporary = [nextA, duplicate].map(el => expectItem(plugin, el));
+    check(nextA.offsetWidth && temporary.every(item => !item.persistent && item.conflict &&
+      item.settings.position.side === "right" && item.settings.colour.rule === "positional"),
+      "A hidden duplicate did not suspend the saved rule");
+    plugin.tab.display();
+    check(rows(plugin).filter(row => /conflict/i.test(row.textContent) &&
+      /this session only/i.test(row.textContent)).length === 2, "Missing conflict warning");
+    plugin.tab.hide?.();
+    duplicate.hidden = false;
+    await plugin.setVisible(expectItem(plugin, duplicate), false);
+    await plugin.move(expectItem(plugin, branchId), "right", 0);
+    check(plugin.saved.order.left[1] === tasks, "Unrelated move shifted a suspended ID");
+    await plugin.configure({ height: 28 });
+    check(nextA.offsetWidth && !duplicate.offsetWidth && temporary.every(item =>
+      !JSON.stringify(plugin.saved).includes(item.id)), "Temporary choice affected another item or was saved");
+    duplicate.remove();
+    removeDuplicate();
+    await wait();
+    const restored = expectItem(plugin, tasks);
+    check(!nextA.offsetWidth && restored.settings.position.side === "left" && restored.settings.position.order === 2 &&
+      restored.settings.colour.swatchId === "visual", "Collision recovery lost saved settings");
+    nextA.remove();
+    const replacement = make("New");
+    const clearReplacement = register(one, replacement, "tasks", "Tasks");
+    release();
+    release();
+    await wait();
+    check(expectItem(plugin, tasks).element === replacement && !replacement.offsetWidth,
+      "Stale cleanup removed replacement");
+    clearReplacement();
+    clearB();
+    clearOther();
+    for (const el of [replacement, nextB, other]) el.remove();
+
+    const count = make("", "better-word-count");
+    const span = count.appendChild(document.createElement("span"));
+    span.textContent = "10";
+    span.onclick = () => clicks++;
+    await wait();
+    const inferred = expectItem(plugin, count);
+    check(inferred.id === "plugin:better-word-count:default", "Missed Better Word Count");
+    await plugin.setVisible(inferred, false);
+    const clearCount = register(plugin.app.plugins.plugins["better-word-count"], count, "words", "Words");
+    await wait();
+    span.click();
+    check(expectItem(plugin, count).id === "plugin:better-word-count:words" && count.offsetWidth &&
+      count.firstChild === span && clicks === 2, "Late registration failed or broke a native control");
+    clearCount();
+    await wait();
+    check(!count.offsetWidth, "Lost inferred ID preferences");
+    count.remove();
+  }
+
+  async function checkReload(plugin) {
+    const ids = [branchId, modeId, metaId, chordId];
+    for (const [i, id] of ids.entries()) {
+      await plugin.move(expectItem(plugin, id), "left", i);
+      await plugin.setColour(expectItem(plugin, id), { rule: "fixed", swatchId: "visual" });
+      await plugin.setVisible(expectItem(plugin, id), false);
+    }
+    await plugin.configure({ keepChord: false, height: 31, arrowDepth: 8 });
+    const saved = plugin.saved;
+    check(!/dev-unique-label|"g-"|Renamed tasks|Provider tooltip|580 Words|"element"|"position"/.test(JSON.stringify(saved)),
+      "Saved live data or duplicate position");
+    const originalDefinition = { name: "Custom", text: "My label" };
+    const first = await plugin.saveCustom(originalDefinition);
+    const copy = await plugin.saveCustom(originalDefinition);
+    await plugin.saveCustom({ ...originalDefinition, text: "Updated" }, first);
+    check(first !== copy && first.startsWith("custom:") && expectItem(plugin, first).element.textContent === "Updated",
+      "Custom edits or copies reused the wrong identity");
+    const marker = document.createElement("div");
+    marker.className = "status-bar-item plugin-early";
+    bar.append(marker);
+    const stale = plugin.api.v1.registerStatusItem(plugin.provider("early", "Early"), { element: marker, slot: "first" });
+    plugin.unload();
+    check(!plugin.api && !plugin.bar.items.length && !plugin.bar.registrations.size, "Unload retained bindings");
+    saved.definitions = plugin.saved.definitions;
+    saved.swatches = { rose: "#cc6677" };
+    saved.items[modeId].options = { enabled: true };
+    saved.items["plugin:broken::key"] = { visible: false };
+    saved.items["core:properties"] = null;
+    const reloaded = new module.exports(saved);
+    const provider = reloaded.provider("early", "Early");
+    reloaded.app.workspace.on("powerline:ready", () => {
+      reloaded.api.v1.registerStatusItem(provider, { element: marker, slot: "first", name: "First" });
+    });
+    await reloaded.onload();
+    stale();
+    await wait();
+    check(expectItem(reloaded, marker).id === "plugin:early:first", "Missed registration on powerline:ready");
+    check(!reloaded.writes && reloaded.settings.height === 31 && !reloaded.settings.keepChord,
+      "Reload rewrote or lost configuration");
+    marker.remove();
+    reloaded.tab.display();
+    const reset = Array.from(reloaded.tab.containerEl.querySelectorAll("button")).find(b => b.textContent === "Reset");
+    reset.click();
+    await wait();
+    check(reloaded.saved.keepChord && reloaded.saved.height === 27 && reloaded.saved.arrowDepth === 10 &&
+      !reloaded.saved.items["plugin:broken::key"], "Reset or individual entry validation failed");
+    for (const [i, id] of ids.entries()) {
+      const { settings, element } = expectItem(reloaded, id);
+      check(!element.offsetWidth && !settings.visible && settings.colour.swatchId === "visual" &&
+        settings.position.side === "left" && settings.position.order === i, "Reload or Reset lost " + id);
+    }
+    for (const el of [mode, chord, branch]) el.remove();
+    await wait();
+    checkRoles(reloaded);
+    check(!expectItem(reloaded, branchId).available && !expectItem(reloaded, chordId).available &&
+      !expectItem(reloaded, modeId).settings.visible, "Missing source changed role preferences");
+    bar.prepend(chord);
+    bar.insertBefore(branch, diff.nextSibling);
+    bar.append(mode);
+    await wait();
+    checkRoles(reloaded);
+    check(roles.every(id => !expectItem(reloaded, id).element.offsetWidth), "Replaced role leaked past Hide");
+
+    for (const forget of [false, true]) {
+      meta.remove();
+      await wait();
+      check(!expectItem(reloaded, metaId).available, "Removed provider still available");
+      if (forget) {
+        const row = rows(reloaded).find(row => row.textContent.includes("Various Complements"));
+        const button = Array.from(row.querySelectorAll("button")).find(b => /forget/i.test(b.textContent));
+        button.click();
+        await wait();
+        check(!reloaded.saved.items[metaId] && !reloaded.saved.order.left.includes(metaId),
+          "Forget left stored preferences");
+      }
+      bar.insertBefore(meta, links);
+      await wait();
+      check(!!meta.offsetWidth === forget && expectItem(reloaded, modeId).settings.visible === false,
+        "Provider restoration or forgetting affected the wrong entry");
+    }
+    const item = expectItem(reloaded, metaId);
+    check(reloaded.saved.swatches.rose === "#cc6677" && reloaded.saved.items[modeId].options.enabled &&
+      expectItem(reloaded, first).element.textContent === "Updated" &&
+      expectItem(reloaded, copy).element.textContent === "My label", "Lost shared or custom configuration");
+    const writes = reloaded.writes;
+    item.refresh();
+    item.dispose();
+    item.dispose();
+    reloaded.unload();
+    check(reloaded.writes === writes, "Refresh or disposal saved preferences");
+  }
+
   async function checkEditor(plugin) {
     const handlers = new Map();
     const vim = { status: "" };
@@ -125,7 +472,7 @@
     const view = { getMode: () => "source", editor: { cm: { cm } } };
     plugin.app.workspace.getActiveViewOfType = () => view;
     plugin.update();
-    const label = part => bar.querySelector('[data-powerline-part="' + part + '"]').textContent;
+    const label = part => expectItem(plugin, "powerline:" + part).element.textContent;
     await plugin.configure({ keepChord: false, height: 30 });
     check(plugin.saved.height === 30 && bar.offsetHeight === 30, "Settings were not applied and saved");
     check(visible().length === 10, "Empty chord should collapse when disabled");
@@ -139,6 +486,12 @@
     handlers.get("vim-mode-change")();
     await wait();
     check(label("mode") === "REPLACE" && !label("chord"), "Mode or chord clearing failed");
+    await plugin.setVisible(expectItem(plugin, modeId), false);
+    delete cm.state.vim;
+    plugin.update();
+    await wait();
+    check(!expectItem(plugin, modeId).element.offsetWidth && !expectItem(plugin, chordId).available,
+      "Vim toggle lost Mode preference or kept Chord available");
     plugin.app.workspace.getActiveViewOfType = () => null;
     plugin.update();
     await plugin.configure({ keepChord: true, height: 27 });
@@ -147,6 +500,9 @@
 
   async function run() {
     const original = Array.from(bar.children);
+    const action = meta.firstChild;
+    let clicks = 0;
+    action.onclick = () => clicks++;
     const plugin = new module.exports();
     await plugin.onload();
     await wait();
@@ -155,6 +511,7 @@
     check(bar.querySelectorAll(".plugin-powerline").length === 2, "Expected only mode and chord items");
     check(visible().length === 11, "Hidden or duplicate items took space");
     checkEnds(branch, sync);
+    await checkCatalogue(plugin);
     chord.textContent = "g-";
     await wait();
     const positions = [mode, chord, meta].map(el => el.getBoundingClientRect().left);
@@ -167,23 +524,34 @@
     branch.classList.add("hidden-by-theme");
     await wait();
     checkEnds(sync, lock);
-    plugin.unload();
+    branch.classList.remove("hidden-by-theme");
+    await checkRegistration(plugin);
+    await checkReload(plugin);
     await wait();
     check(!bar.classList.contains("powerline-bar") && !bar.querySelector("[data-powerline-part]"),
       "Bar stayed styled after unload");
     check(bar.children.length === original.length && original.every((el, i) => bar.children[i] === el),
       "Unload changed the original items");
+    action.click();
+    check(meta.firstChild === action && meta.title === "Provider tooltip" && clicks === 1 &&
+      meta.offsetWidth && !diff.offsetWidth && branch.textContent === "dev-unique-label" && branch.offsetWidth,
+      "Unload changed native content, actions, tooltip or visibility");
+    branch.textContent = "main";
     // Start without Vimrc Support, then let it load after Powerline.
     for (const el of [mode, chord]) el.remove();
-    branch.classList.remove("hidden-by-theme");
     const standalone = new module.exports();
     await standalone.onload();
     await wait();
-    check(visible().some(el => el.textContent === "VAULT"), "Missing standalone view label");
+    check(visible().length === 10 && visible().some(el => el.textContent === "VAULT"),
+      "Missing standalone label or reserved blank cap for unavailable Chord");
     await checkEditor(standalone);
     setMode(Object.hasOwn(palette, query.get("mode")) ? query.get("mode") : "normal");
     bar.prepend(chord);
     bar.append(mode);
+    await wait();
+    check(!mode.offsetWidth && expectItem(standalone, modeId).element === mode,
+      "Late Vimrc Support ignored hidden fallback preference");
+    await standalone.setVisible(expectItem(standalone, modeId), true);
     await wait();
     check(visible().length === 11, "Duplicate labels after Vimrc Support loaded");
     checkEnds(branch, sync);
