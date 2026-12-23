@@ -1,0 +1,174 @@
+/* Palette and geometry. Override --powerline-* on .status-bar.powerline-bar
+   in a separate snippet to keep your preferences across updates. */
+.status-bar.powerline-bar {
+  --powerline-height: 27px;
+  --powerline-depth: 10px;
+  --powerline-arrow: var(--powerline-depth);
+  --powerline-item-arrow: var(--powerline-depth);
+  --powerline-outline: 1px;
+  --powerline-seam: 1px;
+
+  --powerline-normal-bg: #3c6ebe;
+  --powerline-normal-fg: #fff;
+  --powerline-insert-bg: #29bc3a;
+  --powerline-insert-fg: #fff;
+  --powerline-visual-bg: #d75f00;
+  --powerline-visual-fg: #fff;
+  --powerline-replace-bg: #ff1a1a;
+  --powerline-replace-fg: #fff;
+
+  --powerline-accent: var(--powerline-normal-bg);
+  --powerline-accent-fg: var(--powerline-normal-fg);
+  --powerline-accent-dim: color-mix(in srgb, var(--powerline-accent) 60%, #000);
+  --powerline-inner-bg: color-mix(in srgb, var(--status-bar-background) 88%, var(--text-normal));
+  --powerline-inner-bg-hl: color-mix(in srgb, var(--status-bar-background) 64%, var(--text-normal));
+  --powerline-mode-font-size: var(--font-ui-smaller);
+  --powerline-chord-font-size: var(--font-ui-smaller);
+
+  /* Keep the bar in flow, including when a theme normally floats it. */
+  position: relative;
+  min-height: var(--powerline-height);
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0;
+  border-radius: 0;
+  background-color: var(--status-bar-background) !important;
+  box-shadow: 0 0 0 var(--powerline-seam) var(--status-bar-background) !important;
+  color: var(--powerline-fg);
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.theme-light .status-bar.powerline-bar {
+  --status-bar-background: #c19fd5;
+  --powerline-fg: #fff;
+}
+
+.theme-dark .status-bar.powerline-bar {
+  --status-bar-background: #1e1e1e;
+  --powerline-fg: #9a9a9a;
+}
+
+.powerline-bar:has(> [data-powerline-part="mode"][data-vim-mode="insert"]) {
+  --powerline-accent: var(--powerline-insert-bg);
+  --powerline-accent-fg: var(--powerline-insert-fg);
+}
+
+.powerline-bar:has(> [data-powerline-part="mode"][data-vim-mode="visual"]) {
+  --powerline-accent: var(--powerline-visual-bg);
+  --powerline-accent-fg: var(--powerline-visual-fg);
+}
+
+.powerline-bar:has(> [data-powerline-part="mode"][data-vim-mode="replace"]) {
+  --powerline-accent: var(--powerline-replace-bg);
+  --powerline-accent-fg: var(--powerline-replace-fg);
+}
+
+/* The spacer separates the two runs. Leave clearance for the first native
+   point even when the window is narrow enough to scroll horizontally. */
+.status-bar.powerline-bar::before {
+  content: "";
+  order: 0;
+  flex: 1 0 var(--powerline-item-arrow);
+}
+
+/* Native items point left. Leave their display property under Obsidian's
+   control. Specificity keeps Minimal's hover background behind the chevron. */
+.status-bar.powerline-bar > .status-bar-item {
+  --pl-point: var(--powerline-item-arrow);
+  --pl-notch: var(--pl-point);
+  --pl-fill: var(--powerline-inner-bg);
+  --pl-hover: var(--powerline-inner-bg-hl);
+  --pl-edge: color-mix(in srgb, var(--pl-fill) 70%, var(--text-normal));
+
+  position: relative !important;
+  isolation: isolate;
+  box-sizing: border-box;
+  flex: none;
+  order: 1 !important;
+  align-items: center;
+  margin: 0 0 0 calc(-1 * var(--pl-point)) !important;
+  padding-inline: calc(var(--pl-point) + 6px) !important;
+  border-radius: 0 !important;
+  color: var(--powerline-fg);
+  white-space: nowrap;
+  background-color: var(--pl-edge) !important;
+  clip-path: polygon(
+    100% 0, var(--pl-point) 0, 0 50%, var(--pl-point) 100%,
+    100% 100%, calc(100% - var(--pl-notch)) 50%
+  );
+}
+
+/* Inherit the exact polygon on a box one stroke narrower at the point.
+   The notch stays fixed, so the two layers share a single outlined edge. */
+.status-bar.powerline-bar > .status-bar-item::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 var(--powerline-outline);
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--pl-fill);
+  clip-path: inherit;
+}
+
+.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="mode"], [data-powerline-part="end"]) {
+  --pl-fill: var(--powerline-accent);
+  --pl-hover: color-mix(in srgb, var(--powerline-accent) 82%, var(--text-normal));
+  --pl-notch: 0px;
+  color: var(--powerline-accent-fg) !important;
+}
+
+.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="chord"], [data-powerline-part="dim"]) {
+  --pl-fill: var(--powerline-accent-dim);
+  --pl-hover: color-mix(in srgb, var(--powerline-accent-dim) 78%, var(--text-normal));
+  color: var(--powerline-accent-fg) !important;
+}
+
+@media (hover: hover) {
+  .status-bar.powerline-bar > .status-bar-item:not([data-powerline-part="mode"], [data-powerline-part="chord"]):hover {
+    --pl-fill: var(--pl-hover);
+    background-color: var(--pl-edge) !important;
+  }
+}
+
+/* Left run. Negative orders put these items before the spacer regardless of
+   which plugin created them first. */
+.status-bar.powerline-bar > .status-bar-item:is([data-powerline-part="mode"], [data-powerline-part="chord"]) {
+  --pl-point: var(--powerline-arrow);
+  padding-block: 0;
+  font-family: var(--font-monospace), 'Cascadia Mono', Consolas, monospace;
+  font-weight: 700;
+  line-height: 1;
+  transition: none;
+  clip-path: polygon(
+    0 0, calc(100% - var(--pl-point)) 0, 100% 50%,
+    calc(100% - var(--pl-point)) 100%, 0 100%, var(--pl-notch) 50%
+  );
+}
+
+.status-bar.powerline-bar > :is([data-powerline-part="mode"], [data-powerline-part="chord"])::before {
+  inset: 0 var(--powerline-outline) 0 0;
+}
+
+.status-bar.powerline-bar > .status-bar-item[data-powerline-part="mode"] {
+  order: -2 !important;
+  margin-left: 0 !important;
+  padding-left: 13px !important;
+  font-size: var(--powerline-mode-font-size) !important;
+  letter-spacing: 0.06em;
+}
+
+.status-bar.powerline-bar > .status-bar-item[data-powerline-part="chord"] {
+  order: -1 !important;
+  font-size: var(--powerline-chord-font-size) !important;
+}
+
+.status-bar.powerline-keep-chord > [data-powerline-part="chord"]:empty {
+  display: inline-flex !important;
+}
+
+.status-bar.powerline-bar > .status-bar-item[hidden],
+.status-bar.powerline-bar > [data-powerline-part="unused"] {
+  display: none !important;
+}

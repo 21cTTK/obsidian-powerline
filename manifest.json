@@ -1,0 +1,9 @@
+{
+  "id": "powerline",
+  "name": "Powerline",
+  "version": "0.1.0",
+  "minAppVersion": "1.14.4",
+  "description": "Style the desktop status bar with outlined chevrons, Vim mode colors and pending chords.",
+  "author": "Shunophilexlny",
+  "isDesktopOnly": true
+}

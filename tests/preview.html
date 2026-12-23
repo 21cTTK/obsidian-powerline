@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Powerline status bar regression test</title>
+  <style>
+    @layer fallback {
+      body { margin: 0; font: 13px system-ui; --font-ui-smaller: 13px; --font-monospace: Consolas; --text-normal: #29323e; }
+      .theme-dark { background: #222; color: white; --text-normal: #d5d5d5; }
+      .app-container { display: flex; flex-direction: column; height: 100vh; }
+      .status-bar { display: flex; justify-content: flex-end; }
+      .status-bar-item { display: inline-flex; align-items: center; }
+      .status-bar-item:empty { display: none; }
+    }
+    #report { flex: 1; display: grid; place-items: center; }
+    .status-bar > .hidden-by-theme { display: none; }
+  </style>
+  <script>
+    const query = new URLSearchParams(location.search);
+    for (const key of ["core", "theme"]) {
+      const href = query.get(key);
+      if (href?.startsWith("file:///")) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = href;
+        document.head.append(link);
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<div class="app-container">
+  <output id="report">Testing Powerline…</output>
+  <div class="status-bar">
+    <div class="status-bar-item plugin-obsidian-vimrc-support" id="chord" style="margin-right:auto"></div>
+    <div class="status-bar-item mod-clickable" id="meta">Meta</div>
+    <div class="status-bar-item">0 backlinks</div>
+    <div class="status-bar-item">5 properties</div>
+    <div class="status-bar-item mod-clickable">✎</div>
+    <div class="status-bar-item">580 Words · 3,270 Characters</div>
+    <div class="status-bar-item">💬 0</div>
+    <div class="status-bar-item" id="lock">🔒</div>
+    <div class="status-bar-item" id="sync">✓</div>
+    <div class="status-bar-item" style="display:none">0 properties</div>
+    <div class="status-bar-item mod-clickable" id="branch">main</div>
+    <div class="status-bar-item"></div>
+    <div class="status-bar-item hidden-by-theme">Hidden</div>
+    <div class="status-bar-item plugin-obsidian-vimrc-support vimrc-support-vim-mode" id="mode" data-vim-mode="normal">NORMAL</div>
+  </div>
+</div>
+<script>
+  document.body.className = query.has("dark")
+    ? "theme-dark minimal-dark minimal-atom-dark"
+    : "theme-light minimal-light minimal-nord-light";
+  const bar = document.querySelector(".status-bar");
+
+  // Minimal CommonJS host. Plugin-owned nodes and listeners have the same lifetime.
+  class TestPlugin {
+    app = {
+      vault: { on() {} },
+      workspace: { onLayoutReady: fn => fn(), on() {}, getActiveViewOfType: () => null },
+    };
+    cleanup = [];
+    register(fn) { this.cleanup.push(fn); }
+    registerEvent() {}
+    registerDomEvent(el, type, fn, opts) {
+      el.addEventListener(type, fn, opts);
+      this.register(() => el.removeEventListener(type, fn, opts));
+    }
+    async loadData() { return null; }
+    async saveData(data) { this.saved = { ...data }; }
+    addSettingTab() {}
+    addStatusBarItem() {
+      const el = document.createElement("div");
+      el.className = "status-bar-item plugin-powerline";
+      bar.append(el);
+      this.register(() => el.remove());
+      return el;
+    }
+    unload() {
+      this.onunload?.();
+      this.cleanup.reverse().forEach(fn => fn());
+    }
+  }
+  const module = { exports: {} };
+  const require = () => ({ Plugin: TestPlugin, MarkdownView: class {}, PluginSettingTab: class {}, Setting: class {} });
+</script>
+<script src="../main.js"></script>
+<script>
+  const report = document.getElementById("report");
+  const [mode, chord, meta, lock, sync, branch] =
+    ["mode", "chord", "meta", "lock", "sync", "branch"].map(id => document.getElementById(id));
+  const wait = () => new Promise(resolve => setTimeout(resolve, 50));
+  const fill = el => getComputedStyle(el, "::before").backgroundColor;
+  const visible = () => Array.from(bar.children).filter(el => el.offsetWidth);
+  const check = (ok, message) => { if (!ok) throw new Error(message); };
+  const palette = {
+    normal: "rgb(60, 110, 190)", insert: "rgb(41, 188, 58)",
+    visual: "rgb(215, 95, 0)", replace: "rgb(255, 26, 26)"
+  };
+  function setMode(name) {
+    mode.dataset.vimMode = name;
+    mode.textContent = name.toUpperCase();
+  }
+  function checkEnds(end, dim) {
+    const accent = palette[mode.dataset.vimMode];
+    check(fill(mode) === accent && fill(end) === accent, "Wrong accent in " + mode.textContent);
+    check(fill(dim) === fill(chord) && fill(dim) !== accent && fill(dim) !== fill(meta), "Wrong dim cap");
+    // High DPI measurements can differ by a fraction of a physical pixel.
+    const bounds = bar.getBoundingClientRect();
+    const tolerance = 0.5 / devicePixelRatio;
+    check(Math.abs(mode.getBoundingClientRect().left - bounds.left) < tolerance, "Left edge inset");
+    check(Math.abs(end.getBoundingClientRect().right - bounds.right) < tolerance, "Right edge inset");
+  }
+
+  async function checkEditor(plugin) {
+    const handlers = new Map();
+    const vim = { status: "" };
+    const cm = {
+      state: { vim },
+      on: (event, fn) => handlers.set(event, fn),
+      off: (event, fn) => { if (fn === handlers.get(event)) handlers.delete(event); },
+    };
+    const view = { getMode: () => "source", editor: { cm: { cm } } };
+    plugin.app.workspace.getActiveViewOfType = () => view;
+    plugin.update();
+    const label = part => bar.querySelector('[data-powerline-part="' + part + '"]').textContent;
+    await plugin.configure({ keepChord: false, height: 30 });
+    check(plugin.saved.height === 30 && bar.offsetHeight === 30, "Settings were not applied and saved");
+    check(visible().length === 10, "Empty chord should collapse when disabled");
+    handlers.get("vim-keypress")();
+    vim.status = "g";
+    await wait();
+    check(label("chord") === "g" && visible().length === 11, "Missing pending command");
+    vim.insertMode = true;
+    cm.state.overwrite = true;
+    vim.status = "typed text"; // Never display typed text as a pending chord.
+    handlers.get("vim-mode-change")();
+    await wait();
+    check(label("mode") === "REPLACE" && !label("chord"), "Mode or chord clearing failed");
+    plugin.app.workspace.getActiveViewOfType = () => null;
+    plugin.update();
+    await plugin.configure({ keepChord: true, height: 27 });
+    check(!handlers.size, "Left Vim listeners in an inactive editor");
+  }
+
+  async function run() {
+    const original = Array.from(bar.children);
+    const plugin = new module.exports();
+    await plugin.onload();
+    await wait();
+    check(bar.offsetHeight === 27, "Expected a 27px bar");
+    check(chord.offsetWidth, "Empty chord should stay visible by default");
+    check(bar.querySelectorAll(".plugin-powerline").length === 2, "Expected only mode and chord items");
+    check(visible().length === 11, "Hidden or duplicate items took space");
+    checkEnds(branch, sync);
+    chord.textContent = "g-";
+    await wait();
+    const positions = [mode, chord, meta].map(el => el.getBoundingClientRect().left);
+    check(positions.every((x, i) => !i || x > positions[i - 1]), "Wrong segment order");
+    for (const name of Object.keys(palette)) {
+      setMode(name);
+      await wait();
+      checkEnds(branch, sync);
+    }
+    branch.classList.add("hidden-by-theme");
+    await wait();
+    checkEnds(sync, lock);
+    plugin.unload();
+    await wait();
+    check(!bar.classList.contains("powerline-bar") && !bar.querySelector("[data-powerline-part]"),
+      "Bar stayed styled after unload");
+    check(bar.children.length === original.length && original.every((el, i) => bar.children[i] === el),
+      "Unload changed the original items");
+    // Start without Vimrc Support, then let it load after Powerline.
+    for (const el of [mode, chord]) el.remove();
+    branch.classList.remove("hidden-by-theme");
+    const standalone = new module.exports();
+    await standalone.onload();
+    await wait();
+    check(visible().some(el => el.textContent === "VAULT"), "Missing standalone view label");
+    await checkEditor(standalone);
+    setMode(Object.hasOwn(palette, query.get("mode")) ? query.get("mode") : "normal");
+    bar.prepend(chord);
+    bar.append(mode);
+    await wait();
+    check(visible().length === 11, "Duplicate labels after Vimrc Support loaded");
+    checkEnds(branch, sync);
+  }
+  window.addEventListener("load", async () => {
+    try {
+      await run();
+      document.body.dataset.result = "pass";
+      report.textContent = "Powerline checks passed";
+    } catch (err) {
+      document.body.dataset.result = "fail";
+      report.textContent = "Powerline check failed · " + err.message;
+      console.error(err);
+    }
+  });
+</script>
+</body>
+</html>
