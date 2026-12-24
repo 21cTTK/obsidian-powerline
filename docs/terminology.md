@@ -55,8 +55,17 @@ Use British English in prose. Preserve spellings such as `color` in *preset* fil
 
 ## Visibility
 
+<p align="center">
+  <img src="images/items-visibility.png" width="67%" alt="Powerline Items settings showing Mode and Chord from Vimrc Support."><br>
+  <strong><em>Show</em></strong> is checked for both <em>items</em>, but <em>Chord</em> is <strong><em>Currently empty</em></strong>.
+</p>
+
+There're two columns in the *catalogue* under **Settings → Powerline → *Items***:
+
 - ***Show*** is your preference. Check the box in the *catalogue* to allow an *item* to appear. Uncheck it to hide the *item* without losing its *position* or colour settings.
-- ***State*** is the read-only result. It tells you whether the *item* is visible and explains what keeps it from appearing. For example, *Branch* can have ***Show*** checked while ***State*** reads ***Provider unavailable***. It can reappear automatically when Git supplies a branch name again.
+- ***State*** is the read-only result. It tells you whether the *item* is visible and explains what keeps it from appearing.
+
+For example, *Branch* can have ***Show*** checked while ***State*** reads ***Provider unavailable***. It can reappear automatically as ***Visable*** when Git supplies a branch name again.
 
 | *State* in *Items* | Meaning |
 | --- | --- |
