@@ -20,7 +20,7 @@ Powerline works with the default theme and Minimal. It requires Obsidian desktop
 These three *items* always have a row in ***Items***, even when their *provider* is unavailable.
 
 - ***Mode*** shows the current editor mode. Outside Vim, **EDIT**, **READ** and **VAULT** identify plain editing, reading and other views.
-- ***Chord*** shows a pending Vim command, such as `g`. Powerline uses *Mode* and *Chord* from **Vimrc Support** when available, including custom labels and emoji. With **Vim key bindings** alone it reads the active editor without changing key bindings.
+- ***Chord*** shows a pending Vim command, such as `g`. Powerline uses *Mode* and *Chord* from **Vimrc Support** when available, including custom *labels* and emoji. With **Vim key bindings** alone it reads the active editor without changing key bindings.
 - ***Branch*** uses the branch name supplied by Obsidian Git. Git status and diff are separate *items*.
 
 ## Settings
@@ -37,7 +37,7 @@ These three *items* always have a row in ***Items***, even when their *provider*
 
 Search the *catalogue* under **Settings → Powerline → *Items***. Check ***Show*** to allow an *item* to appear. ***State*** explains why a checked *item* might still be missing from the *bar*.
 
-Expand an *item* to change ***Side***, move it **Earlier** or **Later**, or choose a **Colour**. ***By position*** follows the *palette*. Selecting a *swatch* keeps that colour when the *item* moves. Powerline does not save changes marked ***This session only***.
+Expand an *item* to change ***Side***, move it ***Earlier*** or ***Later***, or choose a ***Colour***. ***By position*** follows the *palette*. Selecting a *swatch* keeps that colour when the *item* moves. Powerline does not save changes marked ***This session only***.
 
 See [Powerline terminology](docs/terminology.md) for the meaning of each ***State*** and the *colour rules*, or [customise the *palette* and geometry with CSS](docs/design-and-customisation.md).
 

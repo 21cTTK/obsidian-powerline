@@ -50,11 +50,11 @@ body .status-bar.powerline-bar {
 ## Layout and integration
 
 - The active *status bar* has the class `.powerline-bar`. It spans the window in normal document flow and scrolls horizontally at narrow widths. A flexible `::before` spacer creates the *centre gap*.
-- Powerline assigns each *item* a *side* and an *order*. `data-powerline-side` sets the *chevron* direction and `--pl-order` places it before or after the spacer. Native elements keep their original DOM order, labels and click handlers.
+- Powerline assigns each *item* a *side* and an *order*. `data-powerline-side` sets the *chevron* direction and `--pl-order` places it before or after the spacer. Native elements keep their original DOM order, *labels* and click handlers.
 - Each *chevron* uses a polygon for its outline. Its `::before` inherits the polygon and draws the fill inset at the point. Neighbouring *chevrons* overlap by the arrow depth.
 - When an *item* appears, changes size or disappears, Powerline recalculates *palette slots* from each window edge. The outermost *chevron* gets `data-powerline-accent="end"` and a flat outside edge. The next gets `data-powerline-accent="dim"`. A fixed *swatch* changes the fill without changing the *palette slot*.
 - *Mode* supplies the *mode accent* through `data-vim-mode` on the element marked `data-powerline-part="mode"`. Hiding *Mode* leaves the *mode accent* active. Powerline can use Vimrc Support's *Mode* and *Chord* elements even when that *provider* loads later.
-- The standalone Vim adapter reads the editor's internal `cm.cm.state.vim` and listens for Vim events. If an Obsidian update removes that adapter, the built-in label falls back to **EDIT**. Vimrc Support can still supply *Mode* and *Chord*.
+- The standalone Vim adapter reads the editor's internal `cm.cm.state.vim` and listens for Vim events. If an Obsidian update removes that adapter, the built-in *label* falls back to **EDIT**. Vimrc Support can still supply *Mode* and *Chord*.
 - Minimal overrides the *bar* background and several hover styles. Keep the *bar* background variable in sync with the actual background, and ensure hover changes the fill without hiding the outline.
 - Disabling Powerline disconnects the observers, detaches editor events and removes the plugin's markers. Obsidian removes the plugin-owned *status items* and stylesheet.
 
@@ -67,5 +67,5 @@ For a live check in a test vault, try the following.
 1. Enable Powerline alone. Check **EDIT** in a Markdown editor and **READ** in reading view.
 2. Turn on Vim key bindings. Try `g`, `Escape`, `i`, `Escape`, `v`, `Escape`, `R`, `Escape`. With ***By position*** selected, the *mode accent* should change at both edges. *Chord* should clear after each command.
 3. Turn off **Keep empty chord visible**. Check that *Chord* appears when you start a command with `g` and disappears when you cancel it with `Escape`.
-4. Enable both the mode label and the pending Vim command display in Vimrc Support. Check that *Mode* and *Chord* each appear once. Hide the outermost *item* on the right. The next two *chevrons* should take the *mode accent* and *dim accent* respectively.
+4. Enable both the mode *label* and the pending Vim command display in Vimrc Support. Check that *Mode* and *Chord* each appear once. Hide the outermost *item* on the right. The next two *chevrons* should take the *mode accent* and *dim accent* respectively.
 5. Reload and disable Powerline. Check that native actions still work and the original *status bar* returns.
