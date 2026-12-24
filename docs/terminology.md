@@ -5,34 +5,53 @@
 >
 > For example, *Mode* names an *item*. In “Insert mode”, mode has its ordinary meaning.
 
-Use **bold** for exact control labels and ***bold italics*** when a label is also a defined term. Leave code, verbatim examples, source quotations and issue template headings unchanged. Use British English in prose. Preserve spellings such as `color` in *preset* files.
+Formatting conventions:
 
-## *Items* and identity
+- Use *italics* for defined terms, including plural forms.
+- Use **bold** for exact control labels
+- Use ***bold italics*** when a label is also a defined term.
+
+Leave code, verbatim examples, source quotations and issue template headings unchanged.  
+Use British English in prose. Preserve spellings such as `color` in *preset* files.
+
+## Core concepts
+
+### Common terms
 
 | Term | Meaning | Example |
 | --- | --- | --- |
 | *Status bar* | The whole strip at the bottom of Obsidian. Use *bar* for short. | Hiding one *item* leaves the *status bar* in place. |
 | *Item* | One configurable entry on the *status bar*. Use *status item* if the context is unclear. | *Branch* is an *item* even when Git is unavailable. |
 | *Chevron* | The shape an *item* occupies on the *bar*. | Hiding *Branch* removes its *chevron*. Its settings remain. |
+| *Button* | Any clickable *chevron*. A *button* can come from a *native item* or a *custom item*. | Backlinks keeps its native click action. A *custom item* could run **Show suggestions** when clicked. |
 | *Label* | The text an *item* displays on its *chevron*. It can change while the *item ID* stays the same. | The *label* for *Branch* changes from `main` to `dev` when you switch branches. |
+
+### Settings terms
+
+| Term | Meaning | Example |
+| --- | --- | --- |
 | *Catalogue* | The searchable list under **Settings → Powerline → *Items***. Each row represents an *item*. | Filtering the *catalogue* changes which rows you see. |
 | *Items page*[^todo] | A nested settings page for the *catalogue*. Currently, ***Items*** is a section on the main Powerline settings page. | Select ***Items*** to open the page and use Back to return. |
-| *Registry* | The collection of `StatusItem` objects used by the plugin. | The *catalogue* reads the *registry* in layout *order*. |
+| ***This session only*** | Powerline cannot reliably identify this *item* across reloads. Changes stay in memory. | Moving it leaves the saved *order* unchanged. |
+| ***ID conflict*** | Several *items* claim the same *persistent ID*. Each becomes a *session-only item* until the conflict clears. | If two counters claim the same ID, hiding one leaves the other visible. |
+| ***Forget saved preferences*** | Removes saved settings for a missing *native item*. | When its *provider* returns, the *item* uses its default visibility, *position* and *colour rule*. |
+
+### *Item* types and identity
+
+| Term | Meaning | Example |
+| --- | --- | --- |
 | *Reserved role* | One of three permanent *items*. Capitalise each *role* name. | *Mode* shows the editor mode, *Chord* shows a pending Vim command and *Branch* shows a Git branch name. |
 | *General item* | Any *item* outside the three *reserved roles*. | Word count and a *custom item* named `Branch` are both *general items*. |
 | *Native item* | A *general item* backed by an existing *status bar* element from Obsidian or another plugin. | Backlinks keeps its original click action. |
 | *Custom item* | An *item* defined by the user with its own *persistent ID*. | Two copies have distinct `custom:<uuid>` IDs. |
-| *Command button*[^todo] | A *custom item* that runs an Obsidian command. Its *item ID* identifies the button and its *command ID* identifies the action. | Two buttons can run the same command and have different *labels*. |
 | *Live value*[^todo] | A *custom item* that displays changing data. A *field* supplies the value and a *template* controls how it appears. | `Ln {editor.line}` displays `Ln 12` when the cursor is on line 12. |
+| *Persistent item* | An *item* with a *persistent ID*. Powerline can restore its preferences across reloads. | Backlinks keeps `core:backlinks` when its count changes. |
+| *Session-only item* | An *item* whose preferences apply only to the current element. | If a *provider* recreates the element, the new one starts with default preferences. |
+| *Registry* | The collection of `StatusItem` objects used by the plugin. | The *catalogue* reads the *registry* in layout *order*. |
 | *Provider* | Obsidian, Powerline or a plugin that supplies an *item* or its content. | Vimrc Support can supply *Mode* and *Chord*. |
 | *Provider slot* | A name for one function supplied by a *provider*. | In `plugin:obsidian-git:diff`, the *provider slot* is `diff`. Moving the *item* leaves it unchanged. |
 | *Item ID* | The key Powerline uses to look up an *item*'s preferences. | Two *items* with the same *label* can have different *item IDs*. |
 | *Persistent ID* | An *item ID* that identifies the same *item* across reloads and changes to its *label* or *position*. | *Branch* keeps `powerline:branch` when you switch branches or move it to the other *side*. |
-| *Persistent item* | An *item* with a *persistent ID*. Powerline can restore its preferences across reloads. | Backlinks keeps `core:backlinks` when its count changes. |
-| *Session-only item* | An *item* whose preferences apply only to the current element. | If a *provider* recreates the element, the new one starts with default preferences. |
-| ***This session only*** | Powerline cannot reliably identify this *item* across reloads. Changes stay in memory. | Moving it leaves the saved *order* unchanged. |
-| ***ID conflict*** | Several *items* claim the same *persistent ID*. Each becomes a *session-only item* until the conflict clears. | If two counters claim the same ID, hiding one leaves the other visible. |
-| ***Forget saved preferences*** | Removes saved settings for a missing *native item*. | When its *provider* returns, the *item* uses its default visibility, *position* and *colour rule*. |
 
 ## Visibility
 
