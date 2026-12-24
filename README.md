@@ -1,11 +1,11 @@
 # Powerline
 
 > [!IMPORTANT]
-> Still under development. This is README is AI-generated and not reviewed.
+> Still under development. This README is AI-generated and has not been reviewed.
 
-An outlined Powerline status bar for Obsidian desktop. The left side shows the current mode and any pending Vim command. The right side keeps Obsidian's status items and their click actions. Both ends change colour with the mode.
+Powerline gives each *item* on Obsidian's desktop *status bar* an outlined *chevron*. By default, *Mode* and *Chord* appear on the left. Other *items* appear on the right and keep their original click actions. Both edges use the *mode accent* by default.
 
-![Normal mode with a pending g command on a light theme, then insert mode on a dark theme](tests/powerline.png)
+![Normal mode with a pending g command on a light theme, then Insert mode on a dark theme](tests/powerline.png)
 
 ## Install
 
@@ -15,21 +15,31 @@ An outlined Powerline status bar for Obsidian desktop. The left side shows the c
 
 Powerline works with the default theme and Minimal. It requires Obsidian desktop 1.14.4 or later. Testing used 1.15.1.
 
-## Modes and Vim chords
+## *Mode*, *Chord* and *Branch*
 
-- With **Vimrc Support**, Powerline uses the existing mode label and chord when available, including custom labels and emoji.
-- With **Vim key bindings** alone, Powerline reads the active editor's mode and pending command. It never changes key bindings.
-- Without a Vim mode label, **EDIT**, **READ** and **VAULT** identify plain editing, reading and other views.
+These three *items* always have a row in ***Items***, even when their *provider* is unavailable.
+
+- ***Mode*** shows the current editor mode. Outside Vim, **EDIT**, **READ** and **VAULT** identify plain editing, reading and other views.
+- ***Chord*** shows a pending Vim command, such as `g`. Powerline uses *Mode* and *Chord* from **Vimrc Support** when available, including custom labels and emoji. With **Vim key bindings** alone it reads the active editor without changing key bindings.
+- ***Branch*** uses the branch name supplied by Obsidian Git. Git status and diff are separate *items*.
 
 ## Settings
 
 | Control | Default | Effect |
 | --- | --- | --- |
-| Keep empty chord visible | On | Keep the dim cap visible between commands. |
-| Bar height | 27 px | Set the minimum height to 22–40 px. |
-| Arrow depth | 10 px | Set both runs to 4–18 px. |
+| Keep empty chord visible | On | Keep an empty *chevron* between commands when *Chord* is available and ***Show*** is checked. |
+| *Bar* height (px) | 27 px | Set the minimum height to 22–40 px. |
+| Arrow depth (px) | 10 px | Set the arrow depth on both *sides* to 4–18 px. |
 
-Changes apply immediately and are saved per vault in `data.json`. **Reset** restores the defaults. You can also [customise the palette and geometry with CSS](docs/design-and-customisation.md).
+**Reset** restores only these three settings. Changes apply immediately. Powerline saves persistent settings per vault in `data.json`.
+
+### *Items*
+
+Search the *catalogue* under **Settings → Powerline → *Items***. Check ***Show*** to allow an *item* to appear. ***State*** explains why a checked *item* might still be missing from the *bar*.
+
+Expand an *item* to change ***Side***, move it **Earlier** or **Later**, or choose a **Colour**. ***By position*** follows the *palette*. Selecting a *swatch* keeps that colour when the *item* moves. Powerline does not save changes marked ***This session only***.
+
+See [Powerline terminology](docs/terminology.md) for the meaning of each ***State*** and the *colour rules*, or [customise the *palette* and geometry with CSS](docs/design-and-customisation.md).
 
 ## Development
 
